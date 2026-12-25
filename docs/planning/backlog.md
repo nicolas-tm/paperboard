@@ -47,14 +47,14 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
-      The fork fixes that with a Units option, and gives `now_grid` options for larger text. Waits for: a pull request
-      from its author; look again 2026-12-28 (maintainer, 2026-12-25: wait a couple of days, do nothing ourselves). Merged onto 0.4.2 in a copy: only CHANGELOG.md
+      The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-28, look
+      whether its author has opened a pull request; until then we do nothing ourselves). Merged onto 0.4.2 in a copy: only CHANGELOG.md
       conflicts, 550 tests pass, no golden image changes.
       To fix in review: wind in Beaufort is not converted but gets the label "mph" or "m/s"; "30.33 inHg" is cut
       off in Almanackan's grid at 800x480; no golden image shows imperial units.
 
 ## Cross-cutting
 
-- [ ] **B-090 · Upstream: resvg-py releases the GIL** · 1h · prio P3 · src: B-088 · parked by the owner 2026-11-09
+- [ ] **B-090 · Upstream: resvg-py releases the GIL** · 1h · prio P3 · src: B-088 · PARKED 2026-11-09 (by the owner)
       The issue is drafted in `docs/upstream/resvg-py-release-gil.md`; the owner posts it. If upstream
       releases the GIL, the worker process can go.
