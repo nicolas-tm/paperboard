@@ -2,7 +2,7 @@
 
 Open work only. Finished and dropped rows are in [backlog-done.md](backlog-done.md).
 
-Next ID: **B-142**
+Next ID: **B-143**
 
 **Sources:**
       Measured 18:05 on ha-host: a **warm** render takes **1,149 ms** (the max was 3,674 ms
@@ -44,6 +44,14 @@ This is the first refinement pass of the 6-phase plan (R §phases).
       reading what 1.5.12 to 1.8.23 do with it. A wrong key keeps the 500.
 - [ ] **B-141 · Wind and rain warnings outside a low forecast row** · 1h · prio P3 · src: review of 0.4.2
       In a low row (Bento at 400x240) the "20 mm" note is drawn below the row, in paper colour.
+
+- [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
+      Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
+      The fork fixes that with a Units option, and gives `now_grid` options for larger text. Waits for: a pull request
+      from its author, or the maintainer's word to ask for one. Merged onto 0.4.2 in a copy: only CHANGELOG.md
+      conflicts, 550 tests pass, no golden image changes.
+      To fix in review: wind in Beaufort is not converted but gets the label "mph" or "m/s"; "30.33 inHg" is cut
+      off in Almanackan's grid at 800x480; no golden image shows imperial units.
 
 ## Cross-cutting
 
