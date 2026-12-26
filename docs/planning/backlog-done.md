@@ -1,5 +1,6 @@
 # Backlog — done log (what was done, newest first)
 
+- 2026-12-26 · DROPPED: offering hass-eink-dashboard the part that lets TRMNL panels fetch their image straight from Home Assistant. Never sent. · decided by: the owner, "Drop it" · (was B-072 "Post the offer to cryptomilk")
 - 2026-12-26 · Answered a panel that polls without a key with 202 instead of 500, so it keeps its Wi-Fi and runs setup again. · evidence: `tests/test_display_view.py`; the source of firmware 1.5.12, 1.6.0, 1.8.10 and 1.8.23 clears everything on 500 and nothing on 202 · (was B-140 "A panel without a key keeps its Wi-Fi") · differs: read in the source, not tried on a panel.
 - 2026-12-26 · Drew wind and rain warnings inside a low forecast row, in the weather icon's place. · evidence: 46 tests in `tests/test_daily.py` over rows of 44 to 86 px, looked at in three heights; no golden image changed · (was B-141 "Wind and rain warnings outside a low forecast row")
 - 2026-12-25 · Answered `/api/setup/`, `/api/display/` and `/api/log/` as well, so TRMNL firmware up to 1.6.9 can pair. · evidence: Sprint 08 T-01, `tests/test_setup_view.py`; emulated 1.5.1, 1.5.12, 1.6.9, 1.6.10 and 1.8.23 paired against a real Home Assistant 2026.12.2, 1.5.12 failed there with 0.4.1 · (was B-139 "Issue #8: pairing fails with firmware 1.5.12")

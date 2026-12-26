@@ -31,11 +31,6 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 ---
 
-## Phase 5 — Publish (goal: a public HACS install another home can configure with no code)
-
-- [ ] **B-072 · Upstream offer to cryptomilk** · 1h · prio P3 · needs: B-071 · src: R §build new
-      Claude drafts an issue offering the device-API views; the owner posts it.
-
 ## Next version after 0.4.2
 
 - [ ] **B-143 · Close issue #8 (pairing with old TRMNL firmware)** · 0.1h · prio P3 · src: owner 2026-12-26
