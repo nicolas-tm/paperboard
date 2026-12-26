@@ -47,18 +47,26 @@ def daily(svg: Svg, r: Rect, snap: Snapshot, measure: Measurer, theme: Theme, da
     temps = [tuple(fmt.with_unit(item.get(key), "°", 0, snap.lang)
                    for key in ("temperature", "templow")) for item in items]
     widths = [measure.width(high, bold) + p(8) + measure.width(low, plain) for high, low in temps]
-    # A low row: a second line would be cut off, so high and low stand side by side.
-    one_line = ty + p(18) > r.y + r.h + p(4) and max(widths) <= cw
+    warnings = []
+    for item in items:
+        gust = _ms(item.get("wind_gust_speed", item.get("wind_speed")), unit)
+        rain = fmt.to_float(item.get("precipitation"))
+        notes = []
+        if rain is not None and rain >= warn_rain_mm:
+            notes.append(f"{fmt.number(rain, 0, snap.lang)} mm")
+        if gust is not None and gust >= warn_gust_ms:
+            notes.append(f"{fmt.number(gust, 0, snap.lang)} m/s")
+        warnings.append(notes)
+    # A low row: a second line would be cut off, so high and low stand side by side. An inverted
+    # cell ends inside the row, and paper-coloured text below its edge can't be seen.
+    limit = r.y + r.h + (-p(2) if any(warnings) else p(4))
+    one_line = ty + p(18) > limit and max(widths) <= cw
     for i, item in enumerate(items):
         x = r.x + i * cw
         when = _when(item, snap)
-        gust = _ms(item.get("wind_gust_speed", item.get("wind_speed")), unit)
-        rain = fmt.to_float(item.get("precipitation"))
-        warn_wind = gust is not None and gust >= warn_gust_ms
-        warn_rain = rain is not None and rain >= warn_rain_mm
-        warn = warn_wind or warn_rain
-        ink = theme.paper if warn else theme.ink
-        if warn:
+        notes = warnings[i]
+        ink = theme.paper if notes else theme.ink
+        if notes:
             svg.rect(x + p(2), r.y + p(2), cw - p(4), r.h - p(4), theme.ink, rx=p(4))
         elif i:
             svg.line(x, r.y + p(4), x, r.y + r.h - p(4), 1)
@@ -66,11 +74,6 @@ def daily(svg: Svg, r: Rect, snap: Snapshot, measure: Measurer, theme: Theme, da
             i18n.tl(snap.lang, "date.weekday_abbr")[when.weekday()] if when else ""
         cx = x + cw / 2
         svg.text(cx, r.y + p(18), name, theme.text("s", bold=True), "middle", ink)
-        notes = []
-        if warn_rain:
-            notes.append(f"{fmt.number(rain, 0, snap.lang)} mm")
-        if warn_wind:
-            notes.append(f"{fmt.number(gust, 0, snap.lang)} m/s")
         note_y = ty + p(36)
         # A low row has no space under the temperatures: the warning takes the icon's place.
         in_icon = bool(notes) and note_y + (len(notes) - 1) * p(15) > r.y + r.h - p(4)

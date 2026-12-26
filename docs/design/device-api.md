@@ -90,7 +90,7 @@ Sources: research notes (firmware `5246feb`, 1.8.19) and the owner's working trm
   - The hosted TRMNL returns 500 + `reset_firmware: true` instead. That is a full reset;
     **never send `reset_firmware`**.
 - **JSON `status: 202`:** "not registered": the device keeps everything and wakes again in 5 s
-  (1.5.12, 1.8.10). With a key it polls again, without one it runs setup first. Setup answers 404
+  (1.5.12, 1.8.10; 1.8.23 slows down after 50 such answers in a row). With a key it polls again, without one it runs setup first. Setup answers 404
   outside the pairing window, and the device then sleeps 15 minutes.
 - **Base URL:** the firmware appends `/api/...` literally to its base URL, so a base URL with a
   path prefix works. That is the escape hatch if core ever takes these paths.

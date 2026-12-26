@@ -323,7 +323,7 @@ class DisplayView(HomeAssistantView):
             _count_rejected(self.hass, hub, mac, request)
             if not request.headers.get("Access-Token"):
                 # No key yet: setup timed out or failed. Firmware 1.5.12 to 1.8.23 clears its
-                # Wi-Fi on a 500, but on 202 it wakes again in 5 s and asks for a key.
+                # Wi-Fi on a 500, but on 202 it keeps it, wakes again in 5 s and asks for a key.
                 return _json({"status": 202, "message": "No key yet, run setup again",
                               "refresh_rate": 60})
             # JSON status 500 without reset_firmware: the firmware drops its key and re-runs
