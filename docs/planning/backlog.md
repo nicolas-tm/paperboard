@@ -38,13 +38,6 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 ## Next version after 0.4.2
 
-- [ ] **B-140 · A panel without a key keeps its Wi-Fi** · 2h · prio P2 · src: review of 0.4.2
-      `/api/display` answers JSON 500 also when `Access-Token` is empty; older firmware then clears its
-      Wi-Fi. That happens when setup times out or gets an HTTP 5xx. Answer 202 for an empty token, after
-      reading what 1.5.12 to 1.8.23 do with it. A wrong key keeps the 500.
-- [ ] **B-141 · Wind and rain warnings outside a low forecast row** · 1h · prio P3 · src: review of 0.4.2
-      In a low row (Bento at 400x240) the "20 mm" note is drawn below the row, in paper colour.
-
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
       The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-28, look
