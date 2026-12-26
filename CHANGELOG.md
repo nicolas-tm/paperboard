@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A panel that has no key yet, because pairing was cut off, keeps its Wi-Fi and tries again. It
+  got the answer "unknown device" before, and TRMNL firmware then clears its Wi-Fi.
+- Wind and rain warnings in the daily forecast stay inside a low row, for example Bento at
+  400x240. They take the weather icon's place there.
+
 ## [0.4.2] - 2026-12-25
 
 ### Fixed

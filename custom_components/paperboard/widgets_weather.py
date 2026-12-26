@@ -66,7 +66,18 @@ def daily(svg: Svg, r: Rect, snap: Snapshot, measure: Measurer, theme: Theme, da
             i18n.tl(snap.lang, "date.weekday_abbr")[when.weekday()] if when else ""
         cx = x + cw / 2
         svg.text(cx, r.y + p(18), name, theme.text("s", bold=True), "middle", ink)
-        weather_icon(svg, item.get("condition"), cx - icon / 2, r.y + p(26), icon, ink)
+        notes = []
+        if warn_rain:
+            notes.append(f"{fmt.number(rain, 0, snap.lang)} mm")
+        if warn_wind:
+            notes.append(f"{fmt.number(gust, 0, snap.lang)} m/s")
+        note_y = ty + p(36)
+        # A low row has no space under the temperatures: the warning takes the icon's place.
+        in_icon = bool(notes) and note_y + (len(notes) - 1) * p(15) > r.y + r.h - p(4)
+        if in_icon:
+            note_y = r.y + p(26) + icon / 2 + p(5) - (len(notes) - 1) * p(7.5)
+        else:
+            weather_icon(svg, item.get("condition"), cx - icon / 2, r.y + p(26), icon, ink)
         high, low = temps[i]
         if one_line:
             svg.text(cx - widths[i] / 2, ty, high, bold, "start", ink)
@@ -74,13 +85,8 @@ def daily(svg: Svg, r: Rect, snap: Snapshot, measure: Measurer, theme: Theme, da
         else:
             svg.text(cx, ty, high, bold, "middle", ink)
             svg.text(cx, ty + p(18), low, plain, "middle", ink)
-        notes = []
-        if warn_rain:
-            notes.append(f"{fmt.number(rain, 0, snap.lang)} mm")
-        if warn_wind:
-            notes.append(f"{fmt.number(gust, 0, snap.lang)} m/s")
         for j, note in enumerate(notes):
-            svg.text(cx, ty + p(36) + j * p(15), note, theme.text("xs", bold=True), "middle", ink)
+            svg.text(cx, note_y + j * p(15), note, theme.text("xs", bold=True), "middle", ink)
     return True
 
 

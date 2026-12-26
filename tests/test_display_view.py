@@ -65,3 +65,14 @@ async def test_bad_token_and_unknown_device(hass: HomeAssistant, hub_entry,
     stranger = FakeTrmnl(client, mac="02:00:00:00:00:ff", api_key="x")
     assert (await stranger.display())["status"] == 500
     assert hub_entry.runtime_data.last_rejected["mac"] == "02:00:00:00:00:FF"
+
+
+async def test_a_panel_without_a_key_is_not_told_to_reset(hass: HomeAssistant, hub_entry,
+                                                          hass_client_no_auth) -> None:
+    """Setup timed out: a 500 here would clear the panel's Wi-Fi. It is still counted as unknown."""
+    client = await hass_client_no_auth()
+    for headers in ({"ID": "02:00:00:00:00:fe"}, {"ID": "02:00:00:00:00:fe", "Access-Token": ""}):
+        data = await (await client.get("/api/display", headers=headers)).json()
+        assert data["status"] == 202 and data["refresh_rate"] == 60
+        assert "image_url" not in data
+    assert hub_entry.runtime_data.last_rejected["mac"] == "02:00:00:00:00:FE"

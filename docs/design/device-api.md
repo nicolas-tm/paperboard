@@ -77,19 +77,21 @@ Sources: research notes (firmware `5246feb`, 1.8.19) and the owner's working trm
     a slash at the end; `/api/log` never has it (read in the source of every tag from 1.4.6,
     2026-12-25). Both forms are registered (issue #8).
   - An HTTP error here, 404 included, makes that firmware go on to `/api/display` without a key.
-    Our JSON 500 there makes it clear its Wi-Fi too, not only its key. So setup always answers
-    HTTP 200 with the status in the JSON.
+    A JSON 500 there makes it clear its Wi-Fi too, not only its key. So setup always answers
+    HTTP 200 with the status in the JSON, and display answers a request without a key with 202.
 - **Setup response:** the JSON `status` must be **200**, or setup fails and the device retries.
   On 200 it stores `api_key` and `friendly_id`, then fetches `image_url`.
   - Older firmware insists on a **1-bit BMP** setup image of exactly 48 062 bytes (800×480).
     trmnl-service serves a BMP from setup for every firmware version.
 - **`/api/display` with JSON `status: 500`:** the firmware drops its key, polls again soon and
   **re-runs setup**. trmnl-service relies on this for bad tokens (comment at `server.py:286`).
-  - In the source of 1.5.12, 1.6.9, 1.8.10 and 1.8.17 it also clears the Wi-Fi and the server
-    address, so the device returns to its setup portal (B-140).
+  - In the source of 1.5.12, 1.6.9, 1.8.10, 1.8.17 and 1.8.23 it also clears the Wi-Fi and the server
+    address, so the device returns to its setup portal. That is why a panel without a key gets 202.
   - The hosted TRMNL returns 500 + `reset_firmware: true` instead. That is a full reset;
     **never send `reset_firmware`**.
-- **JSON `status: 202`:** "not registered", fast-poll, no re-setup.
+- **JSON `status: 202`:** "not registered": the device keeps everything and wakes again in 5 s
+  (1.5.12, 1.8.10). With a key it polls again, without one it runs setup first. Setup answers 404
+  outside the pairing window, and the device then sleeps 15 minutes.
 - **Base URL:** the firmware appends `/api/...` literally to its base URL, so a base URL with a
   path prefix works. That is the escape hatch if core ever takes these paths.
 
@@ -119,13 +121,14 @@ Sources: research notes (firmware `5246feb`, 1.8.19) and the owner's working trm
    <screen> wants to pair again") with the code, the requesting address and the address the
    panel last checked in from. The friendly ID is derived from the MAC, so a spoofer shows the
    same code; the two addresses are what can tell them apart. Pairing clears the issue.
-4. **`/api/display` with a missing, unknown or wrong `Access-Token` for that `ID`:** HTTP 200
+4. **`/api/display` without an `Access-Token`:** JSON 202, so a panel whose setup was cut off keeps
+   its Wi-Fi and tries again. **With an unknown or wrong one for that `ID`:** HTTP 200
    `{"status": 500, "message": "unknown device, re-running setup"}`, **without**
    `reset_firmware`. The device then re-runs setup, which works only inside a window. This is
    also the migration path from trmnl-service, whose MAC-derived key paperboard does not know.
    - It is returned, never raised, so HA's ip_ban is untouched (T-03).
    - Each such event updates a diagnostic "last rejected device" with MAC, time and IP. A
-     Repairs issue is raised when one device ID on the LAN polls with a wrong key more than
+     Repairs issue is raised when one device ID on the LAN polls with a wrong key or none more than
      10 times in an hour (at most 50 IDs are tracked; requests without an ID or from outside
      the LAN are not counted). The next pairing clears it.
 5. **Re-pair:** pressing Pair on a screen that already has a device replaces the binding at

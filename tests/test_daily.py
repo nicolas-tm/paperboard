@@ -87,3 +87,37 @@ def test_the_low_stays_under_the_high_when_it_fits_or_must(height, width) -> Non
     texts = _temperatures(height, width)
     assert {a for _, _, a in texts} == {"middle"}
     assert texts[1][1] - texts[0][1] == 9
+
+
+def _notes(height: float, day: dict) -> tuple[list[float], int]:
+    """The y of each warning in a one-day row that starts at y 100, and the number of icons."""
+    forecast = [{"datetime": "2026-11-08T12:00:00+01:00", "condition": "cloudy",
+                 "temperature": 4, "templow": 3, **day}]
+    snap = Snapshot(lang="en", now=NOW, width=400, height=240, screen_name="x",
+                    states={"weather.x": {"state": "cloudy",
+                                          "attributes": {"wind_speed_unit": "m/s"}}},
+                    roles={"weather": "weather.x"}, forecasts={"daily": forecast})
+    svg = Svg(400, 240)
+    assert daily(svg, Rect(0, 100, 100, height), snap, Measurer(load_fonts()),
+                 Theme(scale_factor=0.5))
+    out = str(svg)
+    return ([float(y) for y in re.findall(r'y="([\d.]+)"[^>]*>\d+ (?:mm|m/s)<', out)],
+            out.count("<path") + out.count("<use"))
+
+
+@pytest.mark.parametrize("day", [{"precipitation": 20}, {"wind_gust_speed": 18},
+                                 {"precipitation": 20, "wind_gust_speed": 18}])
+@pytest.mark.parametrize("height", range(44, 90, 3))
+def test_a_warning_stays_inside_its_row(height, day) -> None:
+    """In a low row it was drawn under the row, in the colour of the paper."""
+    ys, icons = _notes(height, day)
+    assert len(ys) == len(day)
+    assert all(109 < y <= 100 + height - 2 for y in ys)
+    calm = _notes(height, {})
+    assert calm[0] == [] and calm[1] > 0
+    assert icons in (0, calm[1])
+
+
+def test_the_warning_takes_the_icons_place_only_in_a_low_row() -> None:
+    assert _notes(44, {"precipitation": 20})[1] == 0
+    assert _notes(86, {"precipitation": 20})[1] > 0

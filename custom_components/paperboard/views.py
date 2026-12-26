@@ -321,9 +321,14 @@ class DisplayView(HomeAssistantView):
             hub.last_rejected = {"mac": mac or "?", "ip": request.remote or "?",
                                  "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
             _count_rejected(self.hass, hub, mac, request)
+            if not request.headers.get("Access-Token"):
+                # No key yet: setup timed out or failed. Firmware 1.5.12 to 1.8.23 clears its
+                # Wi-Fi on a 500, but on 202 it wakes again in 5 s and asks for a key.
+                return _json({"status": 202, "message": "No key yet, run setup again",
+                              "refresh_rate": 60})
             # JSON status 500 without reset_firmware: the firmware drops its key and re-runs
-            # setup (which only succeeds inside a pairing window). Firmware 1.5.12 to 1.8.17, at
-            # least, also clears its Wi-Fi and server address (B-140).
+            # setup (which only succeeds inside a pairing window). Firmware 1.5.12 to 1.8.23
+            # also clears its Wi-Fi and server address.
             return _json({"status": 500, "message": "Unknown device, re-running setup"})
 
         screen.telemetry = {h: request.headers[h] for h in TELEMETRY_HEADERS
