@@ -34,8 +34,8 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 ## Next version after 0.4.2
 
 - [ ] **B-143 · Close issue #8 (pairing with old TRMNL firmware)** · 0.1h · prio P3 · src: owner 2026-12-26
-      Fixed and released in 0.4.2 on 2026-12-25; the reporter has been asked whether it works on the real device.
-      WAITS (date: 2027-01-02, look for an answer; then the owner closes the issue, or it is a new fault).
+      Fixed and released in 0.4.2 on 2026-12-25; the reporter confirmed on 2026-12-27 that it works on a real
+      Seeed panel. WAITS (question 328, the owner posts the thanks and closes the issue).
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
       The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-28, look
