@@ -35,8 +35,8 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
-      The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-28, look
-      whether its author has opened a pull request; until then we do nothing ourselves). Merged onto 0.4.2 in a copy: only CHANGELOG.md
+      The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-31, look
+      again whether its author has opened a pull request; until then we do nothing ourselves). Merged onto 0.4.2 in a copy: only CHANGELOG.md
       conflicts, 550 tests pass, no golden image changes.
       To fix in review: wind in Beaufort is not converted but gets the label "mph" or "m/s"; "30.33 inHg" is cut
       off in Almanackan's grid at 800x480; no golden image shows imperial units.
