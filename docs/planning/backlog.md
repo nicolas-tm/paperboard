@@ -2,7 +2,7 @@
 
 Open work only. Finished and dropped rows are in [backlog-done.md](backlog-done.md).
 
-Next ID: **B-144**
+Next ID: **B-147**
 
 **Sources:**
       Measured 18:05 on ha-host: a **warm** render takes **1,149 ms** (the max was 3,674 ms
@@ -33,6 +33,12 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 ## Next version after 0.4.2
 
+- [ ] **B-145 · Calendar and Nord Pool prices come back at once after a restart** · 1h · prio P2 · src: found while mending B-144, 2026-12-28
+      `CalendarCache` and `PriceProvider` ask at the start and then every 15 and 30 minutes. When their integration starts
+      after Paperboard, the agenda or the prices are blank until then. Let them ask again when their entity changes, as
+      `ForecastCache` does. **Done when** a test for each starts the integration late, and the test installation shows it.
+- [ ] **B-146 · Answer and close issue #9** · 0.2h · prio P2 · src: B-144
+      WAITS (hands: the owner posts the ready answer; close it when the reporter has confirmed the released version).
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
       The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-31, look
