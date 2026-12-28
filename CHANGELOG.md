@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - The forecast is back on the screen seconds after a restart of Home Assistant. It could stay blank
   for up to 30 minutes when the weather integration started after Paperboard (#9).
+  The same goes for calendar events (up to 15 minutes) and Home Assistant's own Nord Pool prices.
 - A panel that has no key yet, because pairing was cut off, keeps its Wi-Fi and tries again. It
   got the answer "unknown device" before, and TRMNL firmware then clears its Wi-Fi.
 - Wind and rain warnings in the daily forecast stay inside a low row, for example Bento at

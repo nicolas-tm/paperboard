@@ -33,10 +33,6 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 ## Next version after 0.4.2
 
-- [ ] **B-145 · Calendar and Nord Pool prices come back at once after a restart** · 1h · prio P2 · src: found while mending B-144, 2026-12-28
-      `CalendarCache` and `PriceProvider` ask at the start and then every 15 and 30 minutes. When their integration starts
-      after Paperboard, the agenda or the prices are blank until then. Let them ask again when their entity changes, as
-      `ForecastCache` does. **Done when** a test for each starts the integration late, and the test installation shows it.
 - [ ] **B-146 · Answer and close issue #9** · 0.2h · prio P2 · src: B-144
       WAITS (hands: the owner posts the ready answer; close it when the reporter has confirmed the released version).
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25

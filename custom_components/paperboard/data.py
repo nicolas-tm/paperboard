@@ -12,6 +12,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -26,6 +27,13 @@ from .prices import PriceSeries, from_service, from_state
 _LOGGER = logging.getLogger(__name__)
 REFRESH = dt.timedelta(minutes=30)
 FORECAST_TYPES = ("hourly", "daily")
+
+
+def came_up(event: Event[EventStateChangedData]) -> bool:
+    """The entity has just got a value: its integration started, or is back."""
+    old, new = event.data["old_state"], event.data["new_state"]
+    absent = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
+    return (new.state if new else None) not in absent and (old.state if old else None) in absent
 
 
 class ForecastCache:
@@ -86,7 +94,8 @@ class PriceProvider:
 
     Attribute-carrying sensors (HACS nordpool, ENTSO-e, ...) are parsed at snapshot time from
     the state. Core nordpool exposes no list on its entities, so its service is called for
-    today and tomorrow and cached (refreshed every 30 min and on state changes).
+    today and tomorrow and cached (refreshed every 30 min and when the entity comes up; not at
+    every change of the price, since each call goes out to Nord Pool).
     """
 
     def __init__(self, hass: HomeAssistant, entity_id: str | None) -> None:
@@ -139,9 +148,19 @@ class PriceProvider:
     def async_start(self) -> callback:
         if not self._core_entry:
             return lambda: None
-        unsub = async_track_time_interval(self.hass, self._tick, REFRESH)
+        unsub_timer = async_track_time_interval(self.hass, self._tick, REFRESH)
+        unsub_state = async_track_state_change_event(self.hass, [self.entity], self._changed)
         self.hass.async_create_background_task(self.async_refresh(), "paperboard prices")
-        return unsub
+
+        def _stop() -> None:
+            unsub_timer()
+            unsub_state()
+        return _stop
+
+    @callback
+    def _changed(self, event: Event[EventStateChangedData]) -> None:
+        if came_up(event):
+            self.hass.async_create_background_task(self.async_refresh(), "paperboard prices")
 
     async def _tick(self, _now: dt.datetime) -> None:
         await self.async_refresh()
@@ -243,6 +262,9 @@ class CalendarCache:
         self.hass = hass
         self.calendars = [c for c in (calendars or []) if isinstance(c, str)]
         self.events: dict[str, list[dict[str, Any]]] = {}
+        # Several calendars often start together: one call for the first, one for the rest.
+        self._debouncer = Debouncer(hass, _LOGGER, cooldown=10, immediate=True,
+                                    function=self.async_refresh)
 
     async def async_refresh(self) -> None:
         if not self.calendars:
@@ -271,9 +293,20 @@ class CalendarCache:
     def async_start(self) -> callback:
         if not self.calendars:
             return lambda: None
-        unsub = async_track_time_interval(self.hass, self._tick, dt.timedelta(minutes=15))
+        unsub_timer = async_track_time_interval(self.hass, self._tick, dt.timedelta(minutes=15))
+        unsub_state = async_track_state_change_event(self.hass, self.calendars, self._changed)
         self.hass.async_create_background_task(self.async_refresh(), "paperboard calendars")
-        return unsub
+
+        def _stop() -> None:
+            unsub_timer()
+            unsub_state()
+            self._debouncer.async_cancel()
+        return _stop
+
+    @callback
+    def _changed(self, event: Event[EventStateChangedData]) -> None:
+        if came_up(event):
+            self.hass.async_create_task(self._debouncer.async_call())
 
     async def _tick(self, _now: dt.datetime) -> None:
         await self.async_refresh()
