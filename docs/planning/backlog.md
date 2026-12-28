@@ -31,10 +31,10 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 ---
 
-## Next version after 0.4.2
+## Next version after 0.4.3
 
-- [ ] **B-146 · Answer and close issue #9** · 0.2h · prio P2 · src: B-144
-      WAITS (hands: the owner posts the ready answer; close it when the reporter has confirmed the released version).
+- [ ] **B-146 · Close issue #9** · 0.1h · prio P2 · src: B-144
+      Answered 2026-12-28 with 0.4.3. WAITS (someone else: the reporter, that the forecast comes back by itself with 0.4.3). Then the owner closes it.
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
       The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-31, look
