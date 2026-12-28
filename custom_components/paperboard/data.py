@@ -12,6 +12,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
+from aiohttp import ClientError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
@@ -113,6 +114,7 @@ class PriceProvider:
     def __init__(self, hass: HomeAssistant, entity_id: str | None) -> None:
         self.hass, self.entity = hass, entity_id
         self._service_series: PriceSeries | None = None
+        self._days: dict[dt.date, dict[str, list[dict[str, Any]]]] = {}  # area -> rows
         self._core_entry: str | None = None
         if entity_id:
             entry = er.async_get(hass).async_get(entity_id)
@@ -137,25 +139,27 @@ class PriceProvider:
         if not self._core_entry or self._has_attr_prices():
             return
         today = dt_util.now().date()
-        merged: dict[str, list[dict[str, Any]]] = {}
-        currency = ""
-        for day in (today, today + dt.timedelta(days=1)):
+        days = (today, today + dt.timedelta(days=1))
+        for day in days:
             try:
                 resp = await self.hass.services.async_call(
                     "nordpool", "get_prices_for_date",
                     {"config_entry": self._core_entry, "date": day.isoformat()},
                     blocking=True, return_response=True)
-            except (HomeAssistantError, ValueError) as err:
+            except (HomeAssistantError, ValueError, TimeoutError, ClientError) as err:
                 _LOGGER.debug("No Nord Pool prices for %s: %s", day, err)
                 continue
-            for area, rows in (resp or {}).items():
+            # No answer, or an empty one: that day's prices from before are still the right ones.
+            if any((resp or {}).values()):
+                self._days[day] = resp
+        self._days = {day: self._days[day] for day in days if day in self._days}
+        merged: dict[str, list[dict[str, Any]]] = {}
+        for areas in self._days.values():
+            for area, rows in areas.items():
                 merged.setdefault(area, []).extend(rows or [])
         entry = self.hass.config_entries.async_get_entry(self._core_entry)
-        if entry is not None:
-            currency = str(entry.data.get("currency", ""))
-        area = next(iter(merged), None)
-        if merged:  # every call failed: the prices we have are still the right ones
-            self._service_series = from_service(merged, area, currency)
+        currency = str(entry.data.get("currency", "")) if entry is not None else ""
+        self._service_series = from_service(merged, next(iter(merged), None), currency)
 
     @callback
     def async_start(self) -> callback:

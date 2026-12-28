@@ -4,7 +4,11 @@ The stand-in has core's order: the service is registered first, the sensor gets 
 entry is still being set up, and the service refuses every call until the entry is loaded.
 """
 
+import datetime as dt
+
 import pytest
+from aiohttp import ClientConnectionError
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntryState, ConfigFlow
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
@@ -21,6 +25,7 @@ from pytest_homeassistant.common import (
 )
 
 from custom_components.paperboard.data import PriceProvider
+from custom_components.paperboard.prices import PriceSeries
 
 
 class Price(SensorEntity):
@@ -31,6 +36,7 @@ class Price(SensorEntity):
 class NordPool:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass, self.answers, self.down = hass, [], False
+        self.odd = {}  # date -> an exception or another answer
         mock_integration(hass, MockModule(
             "nordpool", async_setup=self._setup, async_setup_entry=self._setup_entry,
             async_unload_entry=self._unload))
@@ -65,6 +71,10 @@ class NordPool:
             raise
         self.answers.append("prices")
         day = call.data["date"]
+        if isinstance(odd := self.odd.get(day), Exception):
+            raise odd
+        if odd is not None:
+            return odd
         return {"SE3": [{"start": f"{day}T00:00:00+00:00", "end": f"{day}T01:00:00+00:00",
                          "price": 500.0}]}
 
@@ -106,16 +116,16 @@ async def test_a_reload_keeps_the_prices_and_a_failed_fetch_too(
     assert before.points
     assert await hass.config_entries.async_unload(nordpool.entry.entry_id)
     await provider.async_refresh()  # the 30 minute timer while Nord Pool is away
-    assert provider.series() is before
+    assert provider.series() == before
     nordpool.down = True
     nordpool.answers.clear()
     assert await hass.config_entries.async_setup(nordpool.entry.entry_id)
     await _settle(hass)
-    assert nordpool.answers == ["refused", "refused"] and provider.series() is before
+    assert nordpool.answers == ["refused", "refused"] and provider.series() == before
     nordpool.down = False
     assert await hass.config_entries.async_reload(nordpool.entry.entry_id)
     await _settle(hass)
-    assert provider.series() is not before and provider.series().points
+    assert nordpool.answers[-2:] == ["prices", "prices"] and provider.series() == before
     stop()
 
 
@@ -138,3 +148,60 @@ async def test_a_nordpool_entry_that_is_gone(hass: HomeAssistant, nordpool: Nord
     await _settle(hass)
     assert not provider.series().points
     stop()
+
+
+TODAY, TOMORROW, DAY_AFTER = "2026-12-28", "2026-12-29", "2026-12-30"
+
+
+def _days(series: PriceSeries) -> list[str]:
+    return [p.start.date().isoformat() for p in series.points]
+
+
+@pytest.fixture
+async def provider(hass: HomeAssistant, freezer: FrozenDateTimeFactory, nordpool: NordPool):
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to(f"{TODAY}T15:00:00+00:00")
+    assert await hass.config_entries.async_setup(nordpool.entry.entry_id)
+    return PriceProvider(hass, nordpool.entity)
+
+
+FAILURES = [HomeAssistantError("refused"), ClientConnectionError("no network"), TimeoutError(),
+            {}, {"SE3": []}, {"SE3": None}]
+
+
+@pytest.mark.parametrize("failure", FAILURES, ids=repr)
+@pytest.mark.parametrize("day", [TODAY, TOMORROW])
+async def test_a_day_that_fails_keeps_its_prices_and_the_other_day_is_renewed(
+        nordpool: NordPool, provider: PriceProvider, day: str, failure) -> None:
+    await provider.async_refresh()
+    assert _days(provider.series()) == [TODAY, TOMORROW]
+    other = TOMORROW if day == TODAY else TODAY
+    nordpool.odd = {day: failure, other: {"SE3": [
+        {"start": f"{other}T00:00:00+00:00", "end": f"{other}T01:00:00+00:00", "price": 900.0}]}}
+    await provider.async_refresh()
+    values = {p.start.date().isoformat(): p.value for p in provider.series().points}
+    assert values == {day: 0.5, other: 0.9}
+
+
+@pytest.mark.parametrize("failure", FAILURES, ids=repr)
+async def test_todays_prices_come_even_when_tomorrows_fail_from_the_start(
+        nordpool: NordPool, provider: PriceProvider, failure) -> None:
+    nordpool.odd = {TOMORROW: failure}
+    await provider.async_refresh()
+    assert _days(provider.series()) == [TODAY]
+
+
+async def test_prices_that_are_over_are_dropped_when_nordpool_is_gone(
+        freezer: FrozenDateTimeFactory, nordpool: NordPool, provider: PriceProvider) -> None:
+    """Kept for ever they would hold the chart's place, and its weather fallback never came."""
+    await provider.async_refresh()
+    nordpool.down = True
+    freezer.tick(dt.timedelta(days=1))
+    await provider.async_refresh()
+    assert _days(provider.series()) == [TOMORROW]
+    freezer.tick(dt.timedelta(days=1))
+    await provider.async_refresh()
+    assert provider.series().points == ()
+    nordpool.down = False
+    await provider.async_refresh()
+    assert _days(provider.series()) == [DAY_AFTER, "2026-12-31"]
