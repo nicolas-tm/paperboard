@@ -3,13 +3,18 @@
 from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.paperboard.const import CONF_PROFILE, DOMAIN, SUBENTRY_SCREEN
-from custom_components.paperboard.devices import DeviceStore, new_device
+from custom_components.paperboard.devices import (
+    CHECKIN_SAVE_DELAY,
+    DeviceStore,
+    new_device,
+)
 from custom_components.paperboard.renderer import ScreenRenderer
 from scripts import fake_trmnl
 from scripts.fake_trmnl import FakeTrmnl
@@ -104,6 +109,19 @@ async def test_the_access_key_is_never_kept_with_the_values(
     assert dev.api_key not in str(kept) and dev.mac not in str(kept)
 
 
+async def test_a_poll_is_saved_without_an_unload(
+        hass: HomeAssistant, freezer: FrozenDateTimeFactory, hub_entry, hass_client_no_auth,
+        hass_storage) -> None:
+    """Home Assistant does not unload integrations when it stops: the delayed save does it."""
+    dev = await _paired(hass, await hass_client_no_auth(), battery_v="3.95")
+    await dev.display()
+    freezer.tick(CHECKIN_SAVE_DELAY + 1)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    kept = hass_storage[f"paperboard.{hub_entry.entry_id}.telemetry"]["data"]
+    assert kept["screen1"]["Battery-Voltage"] == "3.95"
+
+
 async def test_an_older_release_can_still_read_the_paired_devices(
         hass: HomeAssistant, hub_entry, hass_client_no_auth, hass_storage) -> None:
     """0.4.3 fails to load on a field it doesn't know, so that file keeps its fields."""
@@ -129,6 +147,7 @@ async def test_a_file_without_usable_values_does_not_stop_the_start(
     assert await hass.config_entries.async_setup(hub_entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _battery(hub_entry) is None
+    assert hub_entry.runtime_data.devices.telemetry == {}  # nor kept for a screen that is gone
     assert (await dev.display())["status"] == 0
 
 
@@ -159,8 +178,10 @@ async def test_values_follow_the_panel_not_the_screen(hass: HomeAssistant) -> No
     await store.async_flush()
 
 
+# The model decides; the size does when nobody knows the model. "v2" is 1872x1404.
 @pytest.mark.parametrize(("model", "width", "height"),
-                         [("v2", 1872, 1404), ("a_model_nobody_knows", 1872, 1404)])
+                         [("v2", 1872, 1404), ("v2", 800, 480),
+                          ("a_model_nobody_knows", 1872, 1404)])
 async def test_first_picture_after_a_restart_has_the_panels_size(
         hass: HomeAssistant, hass_client_no_auth, model, width, height) -> None:
     entry = await _auto_entry(hass)
@@ -172,4 +193,4 @@ async def test_first_picture_after_a_restart_has_the_panels_size(
     await hass.async_block_till_done(wait_background_tasks=True)
     await _restart(hass, entry)
     png = entry.runtime_data.screens["screen1"].frame.png
-    assert (int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")) == (width, height)
+    assert (int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")) == (1872, 1404)
