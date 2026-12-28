@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - Prices from Home Assistant's own Nord Pool integration are back as soon as it has loaded. After a
   restart they could be missing for up to 30 minutes. A failed fetch keeps the prices already there.
+- The panel's battery value stays in the footer after a restart of Home Assistant or a reload of
+  Paperboard. It was missing until the panel's second poll (#9). The battery, Wi-Fi signal and
+  firmware sensors keep their last value too, instead of "unknown".
+- With the panel type set to automatic, a panel that is not 800x480 gets a picture of its own size on
+  its first poll after a restart. It got one of 800x480 before.
 
 ## [0.4.3] - 2026-12-28
 

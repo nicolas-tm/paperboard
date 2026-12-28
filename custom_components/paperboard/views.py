@@ -344,7 +344,8 @@ class DisplayView(HomeAssistantView):
                     await renderer.async_step()  # short press: next layout
         rate = 60 if screen.frame is None else _refresh_rate(self.hass, hub, screen)
         screen.last_checkin, screen.last_rate = now, rate
-        hub.devices.record_checkin(screen.subentry_id, now, rate, request.remote)
+        hub.devices.record_checkin(screen.subentry_id, now, rate, request.remote,
+                                   screen.telemetry)
         async_dispatcher_send(self.hass, SIGNAL_CHECKIN.format(screen.subentry_id))
         if screen.frame is None:
             return _json({"status": 202, "message": "No image rendered yet",

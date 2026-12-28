@@ -41,7 +41,7 @@ from .pipeline import PanelProfile
 from .profiles import names as profile_names
 from .profiles import resolve as resolve_profile
 from .raster_worker import WORKER
-from .renderer import DEFAULT_CYCLE, ScreenRenderer
+from .renderer import DEFAULT_CYCLE, ScreenRenderer, to_int
 from .role_watch import RoleWatcher
 from .runtime import HubRuntime, ScreenRuntime
 from .style import Theme
@@ -124,6 +124,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: PaperboardConfigEntry) -
         )
         if (paired := store.devices.get(subentry.subentry_id)) is not None:
             screen.last_checkin, screen.last_rate = paired.last_checkin, paired.last_rate
+            # Battery and panel size: the first picture after a restart is drawn before any poll.
+            screen.telemetry = dict(store.telemetry.get(subentry.subentry_id, {}))
         device = registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             config_subentry_id=subentry.subentry_id,
@@ -146,7 +148,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: PaperboardConfigEntry) -
         choice = data.get(CONF_PROFILE, DEFAULT_PROFILE)
         choice = PROFILE_ALIASES.get(choice, choice)
         auto = choice == PROFILE_AUTO
-        prof = resolve_profile(screen.telemetry.get("Model"), None, None) if auto \
+        prof = resolve_profile(screen.telemetry.get("Model"),
+                               to_int(screen.telemetry.get("Width")),
+                               to_int(screen.telemetry.get("Height"))) if auto \
             else resolve_profile(choice)
         renderer = ScreenRenderer(hass, screen,
                                   layout_for(watcher, data.get(CONF_LAYOUT, ""), prof.bit_depth),

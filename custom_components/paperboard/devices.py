@@ -48,37 +48,59 @@ class DeviceStore:
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         self._store: Store[dict[str, dict[str, str]]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.devices")
+        # In a file of its own: releases up to 0.4.3 refuse to load a device with a field they
+        # don't know, so a new one in the file above would stop anybody who goes back to one.
+        self._telemetry_store: Store[dict[str, dict[str, str]]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.telemetry")
         self.devices: dict[str, PairedDevice] = {}
+        # screen subentry_id -> the headers of its panel's last poll (battery, model, size).
+        self.telemetry: dict[str, dict[str, str]] = {}
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self.devices = {sid: PairedDevice(**d) for sid, d in data.items()}
+        telemetry = await self._telemetry_store.async_load() or {}
+        self.telemetry = {sid: t for sid, t in telemetry.items()
+                          if sid in self.devices and isinstance(t, dict)}
 
     def bind(self, screen_id: str, device: PairedDevice) -> None:
         # One MAC belongs to one screen: re-pairing elsewhere unbinds it here.
+        old = self.devices.get(screen_id)
+        if old is not None and old.mac != device.mac:
+            self.telemetry.pop(screen_id, None)  # another panel's battery and size
         for sid in [s for s, d in self.devices.items() if d.mac == device.mac]:
             del self.devices[sid]
+            if sid != screen_id:
+                self.telemetry.pop(sid, None)
         self.devices[screen_id] = device
-        self._store.async_delay_save(self._data, 1)
+        self._save(1)
 
     def record_checkin(self, screen_id: str, at: float, rate: int,
-                       ip: str | None = None) -> None:
+                       ip: str | None = None, telemetry: dict[str, str] | None = None) -> None:
         device = self.devices.get(screen_id)
         if device is None:
             return
         device.last_checkin, device.last_rate = at, rate
         if ip:
             device.last_ip = ip
-        self._store.async_delay_save(self._data, CHECKIN_SAVE_DELAY)
+        if telemetry is not None:
+            self.telemetry[screen_id] = telemetry
+        self._save(CHECKIN_SAVE_DELAY)
 
     def forget(self, screen_id: str) -> None:
+        self.telemetry.pop(screen_id, None)
         if self.devices.pop(screen_id, None):
-            self._store.async_delay_save(self._data, 1)
+            self._save(1)
 
     async def async_flush(self) -> None:
         """Write now. Called on unload: a reload must never lose a pairing made just before it
         (the delayed save would otherwise still be pending when the new store loads)."""
         await self._store.async_save(self._data())
+        await self._telemetry_store.async_save(self.telemetry)
+
+    def _save(self, delay: int) -> None:
+        self._store.async_delay_save(self._data, delay)
+        self._telemetry_store.async_delay_save(lambda: self.telemetry, delay)
 
     def screen_for_mac(self, mac: str) -> str | None:
         return next((sid for sid, d in self.devices.items() if d.mac == mac.upper()), None)

@@ -41,7 +41,8 @@ class ScreenRuntime:
     refresh_rate: int = 900
     stale: bool = False  # True while the last render failed and an older frame is served
     last_error: str | None = None
-    telemetry: dict[str, str] = field(default_factory=dict)  # last /api/display headers
+    # Headers of the last /api/display; DeviceStore keeps them over a restart.
+    telemetry: dict[str, str] = field(default_factory=dict)
     last_checkin: float | None = None  # time.time() of the last authenticated poll
     last_rate: int | None = None  # refresh_rate (s) the device was told in that poll
     logs: deque[dict] = field(default_factory=lambda: deque(maxlen=LOG_ENTRIES))
