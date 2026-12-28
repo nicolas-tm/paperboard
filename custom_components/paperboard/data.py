@@ -12,6 +12,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -105,7 +106,8 @@ class PriceProvider:
 
     Attribute-carrying sensors (HACS nordpool, ENTSO-e, ...) are parsed at snapshot time from
     the state. Core nordpool exposes no list on its entities, so its service is called for
-    today and tomorrow and cached (refreshed every 30 min).
+    today and tomorrow and cached (refreshed every 30 min and when the
+    integration has loaded).
     """
 
     def __init__(self, hass: HomeAssistant, entity_id: str | None) -> None:
@@ -152,15 +154,31 @@ class PriceProvider:
         if entry is not None:
             currency = str(entry.data.get("currency", ""))
         area = next(iter(merged), None)
-        self._service_series = from_service(merged, area, currency) if merged else None
+        if merged:  # every call failed: the prices we have are still the right ones
+            self._service_series = from_service(merged, area, currency)
 
     @callback
     def async_start(self) -> callback:
         if not self._core_entry:
             return lambda: None
-        unsub = async_track_time_interval(self.hass, self._tick, REFRESH)
+        unsub_timer = async_track_time_interval(self.hass, self._tick, REFRESH)
+        # Not the sensor's state: it gets its value before the integration has finished loading,
+        # and until then the service refuses the call.
+        entry = self.hass.config_entries.async_get_entry(self._core_entry)
+        unsub_entry = entry.async_on_state_change(self._entry_changed) if entry else None
         self.hass.async_create_background_task(self.async_refresh(), "paperboard prices")
-        return unsub
+
+        def _stop() -> None:
+            unsub_timer()
+            if unsub_entry:
+                unsub_entry()
+        return _stop
+
+    @callback
+    def _entry_changed(self) -> None:
+        entry = self.hass.config_entries.async_get_entry(self._core_entry)
+        if entry is not None and entry.state is ConfigEntryState.LOADED:
+            self.hass.async_create_background_task(self.async_refresh(), "paperboard prices")
 
     async def _tick(self, _now: dt.datetime) -> None:
         await self.async_refresh()

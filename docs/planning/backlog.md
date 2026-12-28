@@ -35,10 +35,6 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 - [ ] **B-146 · Answer and close issue #9** · 0.2h · prio P2 · src: B-144
       WAITS (hands: the owner posts the ready answer; close it when the reporter has confirmed the released version).
-- [ ] **B-147 · Core Nord Pool prices at once after a restart** · 1.5h · prio P2 · src: B-145, independent reading 2026-12-28
-      The sensor gets its value while Nord Pool's config entry is still being set up, and its action then refuses the call. So asking
-      when the entity comes up clears the prices for up to 30 min. Ask about 10 s later (Debouncer, not immediate), keep the old series when
-      every call failed, and test against the real order: action refused until the entry is loaded.
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
       The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-31, look

@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Prices from Home Assistant's own Nord Pool integration are back as soon as it has loaded. After a
+  restart they could be missing for up to 30 minutes. A failed fetch keeps the prices already there.
+
 ## [0.4.3] - 2026-12-28
 
 ### Fixed
