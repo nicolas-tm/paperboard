@@ -267,6 +267,13 @@ BUTTON_SOURCES = frozenset({"button", "EXT0", "EXT1"})
 TELEMETRY_HEADERS = ("Battery-Voltage", "RSSI", "FW-Version", "Model", "Width", "Height",
                      "Refresh-Rate", "Image-Cached", "Wake-Time", "Reset-Reason", "WiFi-Band",
                      "Update-Source")
+MAX_HEADER_TEXT = 100
+
+
+def _header_text(value: str) -> str:
+    """Text that can be stored: a byte that isn't UTF-8 would stop the whole file from being
+    saved, and a sensor's state may be at most 255 characters."""
+    return value.encode("utf-8", "replace").decode()[:MAX_HEADER_TEXT]
 
 
 def _authenticated_screen(hub: HubRuntime | None, request: web.Request) -> ScreenRuntime | None:
@@ -331,8 +338,10 @@ class DisplayView(HomeAssistantView):
             # also clears its Wi-Fi and server address.
             return _json({"status": 500, "message": "Unknown device, re-running setup"})
 
-        screen.telemetry = {h: request.headers[h] for h in TELEMETRY_HEADERS
+        screen.telemetry = {h: _header_text(request.headers[h]) for h in TELEMETRY_HEADERS
                             if h in request.headers}
+        # Before anything is awaited: another panel may be paired to the screen meanwhile.
+        hub.devices.record_telemetry(screen.subentry_id, screen.telemetry)
         now = time.time()
         if request.headers.get("Update-Source") in BUTTON_SOURCES:
             # B-089: render before answering, so this very wake shows the new layout.
@@ -344,8 +353,7 @@ class DisplayView(HomeAssistantView):
                     await renderer.async_step()  # short press: next layout
         rate = 60 if screen.frame is None else _refresh_rate(self.hass, hub, screen)
         screen.last_checkin, screen.last_rate = now, rate
-        hub.devices.record_checkin(screen.subentry_id, now, rate, request.remote,
-                                   screen.telemetry)
+        hub.devices.record_checkin(screen.subentry_id, now, rate, request.remote)
         async_dispatcher_send(self.hass, SIGNAL_CHECKIN.format(screen.subentry_id))
         if screen.frame is None:
             return _json({"status": 202, "message": "No image rendered yet",

@@ -13,9 +13,11 @@ from custom_components.paperboard.const import CONF_PROFILE, DOMAIN, SUBENTRY_SC
 from custom_components.paperboard.devices import (
     CHECKIN_SAVE_DELAY,
     DeviceStore,
+    friendly_id,
     new_device,
 )
 from custom_components.paperboard.renderer import ScreenRenderer
+from custom_components.paperboard.views import _header_text
 from scripts import fake_trmnl
 from scripts.fake_trmnl import FakeTrmnl
 from tests.conftest import SCREEN_DATA
@@ -105,7 +107,7 @@ async def test_the_access_key_is_never_kept_with_the_values(
     await dev.display()
     await hub_entry.runtime_data.devices.async_flush()
     kept = hass_storage[f"paperboard.{hub_entry.entry_id}.telemetry"]["data"]
-    assert kept["screen1"]["Battery-Voltage"] == dev.battery_v
+    assert kept["screen1"]["values"]["Battery-Voltage"] == dev.battery_v
     assert dev.api_key not in str(kept) and dev.mac not in str(kept)
 
 
@@ -119,7 +121,7 @@ async def test_a_poll_is_saved_without_an_unload(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     kept = hass_storage[f"paperboard.{hub_entry.entry_id}.telemetry"]["data"]
-    assert kept["screen1"]["Battery-Voltage"] == "3.95"
+    assert kept["screen1"]["values"]["Battery-Voltage"] == "3.95"
 
 
 async def test_an_older_release_can_still_read_the_paired_devices(
@@ -132,49 +134,93 @@ async def test_an_older_release_can_still_read_the_paired_devices(
     assert set(saved) == {"mac", "api_key", "friendly_id", "last_checkin", "last_rate", "last_ip"}
 
 
-@pytest.mark.parametrize("data", [None, {}, {"screen1": None}, {"screen1": "text"},
-                                  {"gone": {"Battery-Voltage": "3.95"}}])
+PANEL = "02:00:00:00:00:01"  # FakeTrmnl's own
+GOOD = {"Battery-Voltage": "3.95"}
+
+
+def _kept(values, mac: str = PANEL) -> dict:
+    return {"screen1": {"panel": friendly_id(mac), "values": values}}
+
+
+@pytest.mark.parametrize("content", [
+    None, {}, [], "text", 5, {"screen1": None}, {"screen1": "text"}, {"screen1": GOOD},
+    _kept(None), _kept(["x"]), _kept({"Battery-Voltage": 3.95, "Model": ["x"], "Width": None}),
+    _kept(GOOD, "02:00:00:00:00:0B"),  # paired by an older release after these were saved
+    {"gone": _kept(GOOD)["screen1"]}])
 async def test_a_file_without_usable_values_does_not_stop_the_start(
-        hass: HomeAssistant, hub_entry, hass_client_no_auth, hass_storage, data) -> None:
+        hass: HomeAssistant, hub_entry, hass_client_no_auth, hass_storage, content) -> None:
     dev = await _paired(hass, await hass_client_no_auth())
     await dev.display()
     assert await hass.config_entries.async_unload(hub_entry.entry_id)
     key = f"paperboard.{hub_entry.entry_id}.telemetry"
-    if data is None:
+    if content is None:
         hass_storage.pop(key)
     else:
-        hass_storage[key]["data"] = data
+        hass_storage[key]["data"] = content
     assert await hass.config_entries.async_setup(hub_entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _battery(hub_entry) is None
-    assert hub_entry.runtime_data.devices.telemetry == {}  # nor kept for a screen that is gone
+    assert (await dev.display())["status"] == 0  # still paired
+    await _restart(hass, hub_entry)
+    assert _battery(hub_entry) == 100  # and the next poll is kept as usual
+
+
+async def test_a_file_that_cannot_be_read_does_not_stop_the_start(
+        hass: HomeAssistant, hub_entry, hass_client_no_auth, hass_storage, caplog) -> None:
+    dev = await _paired(hass, await hass_client_no_auth())
+    await dev.display()
+    assert await hass.config_entries.async_unload(hub_entry.entry_id)
+    hass_storage[f"paperboard.{hub_entry.entry_id}.telemetry"]["version"] = 99  # a newer release
+    assert await hass.config_entries.async_setup(hub_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert "Could not read the panels' last values" in caplog.text
+    assert _battery(hub_entry) is None
     assert (await dev.display())["status"] == 0
+
+
+def test_header_text_can_always_be_stored() -> None:
+    odd = b"1.8\xff".decode("utf-8", "surrogateescape")  # how aiohttp hands over such a byte
+    assert _header_text(odd) == "1.8?"
+    assert _header_text("é" * 300) == "é" * 100
+    assert _header_text("3.95") == "3.95"
+
+
+async def test_a_panel_paired_while_another_one_polls_keeps_its_own(
+        hass: HomeAssistant, hub_entry, hass_client_no_auth) -> None:
+    """A button press renders before the answer; the pairing can change in between."""
+    client = await hass_client_no_auth()
+    dev = await _paired(hass, client, battery_v="3.95")
+    devices = hub_entry.runtime_data.devices
+
+    async def step(_self):
+        devices.bind("screen1", new_device("02:00:00:00:00:0B"))
+
+    with patch.object(ScreenRenderer, "async_step", step):
+        await client.get("/api/display", headers=dev.display_headers()
+                         | {"Update-Source": "button"})
+    assert devices.telemetry("screen1") == {}
 
 
 async def test_values_follow_the_panel_not_the_screen(hass: HomeAssistant) -> None:
     store = DeviceStore(hass, "e")
     a, b = "02:00:00:00:00:0A", "02:00:00:00:00:0B"
-    values = {"Battery-Voltage": "3.95"}
-
-    def poll(sid):
-        store.record_checkin(sid, 1.0, 900, None, dict(values))
-
     store.bind("one", new_device(a))
-    poll("one")
+    assert store.telemetry("one") == {}
+    store.record_telemetry("one", GOOD)
     store.bind("one", new_device(a))  # the same panel, paired again
-    assert store.telemetry == {"one": values}
+    assert store.telemetry("one") == GOOD
     store.bind("one", new_device(b))  # another panel on this screen
-    assert store.telemetry == {}
-    poll("one")
+    assert store.telemetry("one") == {}
+    store.record_telemetry("one", GOOD)
     store.bind("two", new_device(b))  # that panel moves to another screen
-    assert store.telemetry == {}
-    poll("two")
-    poll("nobody")  # a screen without a panel keeps nothing
-    assert store.telemetry == {"two": values}
-    store.record_checkin("two", 2.0, 900)  # no values given: the old ones stay
-    assert store.telemetry == {"two": values}
+    assert store.telemetry("one") == store.telemetry("two") == {}
+    store.record_telemetry("nobody", GOOD)  # a screen without a panel keeps nothing
+    assert store.telemetry("nobody") == {}
+    store.record_telemetry("two", GOOD)
+    device = store.devices["two"]
     store.forget("two")
-    assert store.telemetry == {}
+    store.bind("two", device)
+    assert store.telemetry("two") == {}
     await store.async_flush()
 
 

@@ -125,7 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PaperboardConfigEntry) -
         if (paired := store.devices.get(subentry.subentry_id)) is not None:
             screen.last_checkin, screen.last_rate = paired.last_checkin, paired.last_rate
             # Battery and panel size: the first picture after a restart is drawn before any poll.
-            screen.telemetry = dict(store.telemetry.get(subentry.subentry_id, {}))
+            screen.telemetry = store.telemetry(subentry.subentry_id)
         device = registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             config_subentry_id=subentry.subentry_id,
