@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-28
+
 ### Fixed
 - The forecast comes back by itself shortly after a restart of Home Assistant. It could stay blank
   for up to 30 minutes when the weather integration started after Paperboard (#9).
@@ -201,7 +203,8 @@ First public version.
   actually given to the device, so night schedules no longer trigger it.
 - Widget spacing scales on large panels such as the TRMNL X.
 
-[Unreleased]: https://github.com/the-louie/paperboard/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/the-louie/paperboard/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/the-louie/paperboard/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/the-louie/paperboard/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/the-louie/paperboard/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/the-louie/paperboard/compare/v0.3.1...v0.4.0
