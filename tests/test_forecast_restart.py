@@ -3,10 +3,11 @@
 from datetime import timedelta
 
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.paperboard.data import CalendarCache, ForecastCache, PriceProvider
+from custom_components.paperboard.data import CalendarCache, ForecastCache
 
 
 async def _weather_starts(hass: HomeAssistant, calls: list[str]) -> None:
@@ -84,32 +85,51 @@ async def test_calendars_that_start_after_paperboard(hass: HomeAssistant) -> Non
     stop()
 
 
-async def test_prices_that_start_after_paperboard_and_no_call_at_a_new_price(
-        hass: HomeAssistant, monkeypatch) -> None:
-    provider = PriceProvider(hass, "sensor.price")
-    provider._core_entry = "x"  # as for Home Assistant's own Nord Pool
-    calls: list[int] = []
+async def test_a_short_outage_keeps_the_forecast_and_a_long_one_clears_it(
+        hass: HomeAssistant) -> None:
+    """While the weather is unavailable its action fails, and a failed call clears the forecast."""
+    calls: list[str] = []
 
-    async def refresh() -> None:
-        calls.append(1)
+    async def handler(call: ServiceCall):
+        calls.append(call.data["type"])
+        if hass.states.get("weather.home").state == "unavailable":
+            raise HomeAssistantError("not available")
+        return {"weather.home": {"forecast": [{"temperature": 4.0}]}}
 
-    monkeypatch.setattr(provider, "async_refresh", refresh)
-    stop = provider.async_start()
+    hass.services.async_register("weather", "get_forecasts", handler,
+                                 supports_response=SupportsResponse.ONLY)
+    hass.states.async_set("weather.home", "cloudy")
+    cache = ForecastCache(hass, "weather.home")
+    stop = cache.async_start()
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert len(calls) == 1
-    for state, wanted in (("unavailable", 1), ("unknown", 1), ("0.51", 2), ("0.62", 2),
-                          ("unavailable", 2), ("0.62", 3)):
-        hass.states.async_set("sensor.price", state)
-        await hass.async_block_till_done(wait_background_tasks=True)
-        assert len(calls) == wanted, state
-    hass.states.async_remove("sensor.price")
+    calls.clear()
+    hass.states.async_set("weather.home", "unavailable")
+    await hass.async_block_till_done()
+    assert cache.forecasts["daily"] and not calls
+    hass.states.async_set("weather.home", "cloudy")
+    await hass.async_block_till_done()
+    assert calls == ["hourly", "daily"], "asked at once when it is back"
+    # A change is waiting for the 10 second pause to end when the weather goes away again.
+    hass.states.async_set("weather.home", "sunny")
+    await hass.async_block_till_done()
+    hass.states.async_set("weather.home", "unavailable")
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11))
+    await hass.async_block_till_done()
+    assert cache.forecasts["daily"] and len(calls) == 2
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert len(calls) == 3
-    hass.states.async_set("sensor.price", "0.7")  # an entity that did not exist before
-    await hass.async_block_till_done(wait_background_tasks=True)
-    assert len(calls) == 4
-    hass.states.async_set("sensor.price", "unavailable")
+    assert not cache.forecasts.get("daily")
     stop()
-    hass.states.async_set("sensor.price", "0.7")
+
+
+async def test_a_weather_entity_that_is_removed(hass: HomeAssistant) -> None:
+    calls: list[str] = []
+    await _weather_starts(hass, calls)
+    cache = ForecastCache(hass, "weather.home")
+    stop = cache.async_start()
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert len(calls) == 4
+    calls.clear()
+    hass.states.async_remove("weather.home")
+    await hass.async_block_till_done()
+    assert cache.forecasts["daily"] and not calls
+    stop()

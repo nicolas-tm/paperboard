@@ -44,7 +44,7 @@ class ForecastCache:
         self.forecasts: dict[str, list[dict[str, Any]]] = {}
         self.fetched: dt.datetime | None = None
         self._debouncer = Debouncer(hass, _LOGGER, cooldown=10, immediate=True,
-                                    function=self.async_refresh)
+                                    function=self._refresh_if_up)
 
     async def async_refresh(self) -> None:
         if not self.entity:
@@ -83,7 +83,18 @@ class ForecastCache:
 
     @callback
     def _changed(self, _event: Event[EventStateChangedData]) -> None:
-        self.hass.async_create_task(self._debouncer.async_call())
+        if self._is_up():
+            self.hass.async_create_task(self._debouncer.async_call())
+
+    def _is_up(self) -> bool:
+        state = self.hass.states.get(self.entity)
+        return state is not None and state.state != STATE_UNAVAILABLE
+
+    async def _refresh_if_up(self) -> None:
+        """A failed call clears the forecast, so a short outage must not cause one. An outage
+        that is still there at the 30 minute timer does clear it: an old forecast misleads."""
+        if self._is_up():
+            await self.async_refresh()
 
     async def _tick(self, _now: dt.datetime) -> None:
         await self.async_refresh()
@@ -94,8 +105,7 @@ class PriceProvider:
 
     Attribute-carrying sensors (HACS nordpool, ENTSO-e, ...) are parsed at snapshot time from
     the state. Core nordpool exposes no list on its entities, so its service is called for
-    today and tomorrow and cached (refreshed every 30 min and when the entity comes up; not at
-    every change of the price, since each call goes out to Nord Pool).
+    today and tomorrow and cached (refreshed every 30 min).
     """
 
     def __init__(self, hass: HomeAssistant, entity_id: str | None) -> None:
@@ -148,19 +158,9 @@ class PriceProvider:
     def async_start(self) -> callback:
         if not self._core_entry:
             return lambda: None
-        unsub_timer = async_track_time_interval(self.hass, self._tick, REFRESH)
-        unsub_state = async_track_state_change_event(self.hass, [self.entity], self._changed)
+        unsub = async_track_time_interval(self.hass, self._tick, REFRESH)
         self.hass.async_create_background_task(self.async_refresh(), "paperboard prices")
-
-        def _stop() -> None:
-            unsub_timer()
-            unsub_state()
-        return _stop
-
-    @callback
-    def _changed(self, event: Event[EventStateChangedData]) -> None:
-        if came_up(event):
-            self.hass.async_create_background_task(self.async_refresh(), "paperboard prices")
+        return unsub
 
     async def _tick(self, _now: dt.datetime) -> None:
         await self.async_refresh()
