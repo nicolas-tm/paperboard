@@ -2,7 +2,7 @@
 
 Open work only. Finished and dropped rows are in [backlog-done.md](backlog-done.md).
 
-Next ID: **B-148**
+Next ID: **B-149**
 
 **Sources:**
       Measured 18:05 on ha-host: a **warm** render takes **1,149 ms** (the max was 3,674 ms
@@ -33,8 +33,11 @@ This is the first refinement pass of the 6-phase plan (R §phases).
 
 ## Next version after 0.4.3
 
-- [ ] **B-146 · Close issue #9** · 0.1h · prio P2 · src: B-144
-      Answered 2026-12-28 with 0.4.3. WAITS (someone else: the reporter, that the forecast comes back by itself with 0.4.3). Then the owner closes it.
+- [ ] **B-148 · The battery value is gone from the footer after a restart** · 2h · prio P2 · src: issue #9, uhuwald's comment 2026-12-28 with 0.4.3
+      The values a panel sends in each poll live only in memory (`ScreenRuntime.telemetry`). After a restart of Home Assistant, or a
+      reload of Paperboard, the picture is drawn without them, and the panel's first poll gets that picture. The value is back
+      at the second poll. Keep the last values over a restart. A panel that never sent a battery value goes on showing nothing.
+      Done when a real restart gives the first poll a picture with the battery value, and the tests hold it.
 - [ ] **B-142 · Metric and imperial units** · 3h · prio P2 · src: fork FuzzyMistborn/paperboard, branch `feature/unit-system` (7ccdfba), looked at 2026-12-25
       Up to 0.4.2 a home with imperial units gets rain in inches labelled "mm" and pressure in inHg labelled "hPa".
       The fork fixes that with a Units option, and gives `now_grid` options for larger text. WAITS (date: 2026-12-31, look
