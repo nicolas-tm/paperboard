@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-28
+
 ### Fixed
 - Prices from Home Assistant's own Nord Pool integration are back as soon as it has loaded. After a
   restart they could be missing for up to 30 minutes. When the prices of a day can't be fetched, the
@@ -213,7 +215,8 @@ First public version.
   actually given to the device, so night schedules no longer trigger it.
 - Widget spacing scales on large panels such as the TRMNL X.
 
-[Unreleased]: https://github.com/the-louie/paperboard/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/the-louie/paperboard/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/the-louie/paperboard/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/the-louie/paperboard/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/the-louie/paperboard/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/the-louie/paperboard/compare/v0.4.0...v0.4.1
