@@ -1,7 +1,8 @@
 """SVG -> panel PNG. Pure functions, no Home Assistant objects: runs in an executor job.
 
 Steps: resvg (crisp flags forced on the root) -> Pillow 'L' -> exact 2- or 4-level palette
-with NO dithering -> hand-written grayscale PNG (1 or 2 bit) -> byte-limit check.
+with NO dithering -> hand-written grayscale PNG (1, 2 or 4 bit) -> Pillow re-save as 8-bit
+grayscale (the served file) -> byte-limit check.
 The PNG encoder is ported from the owner's trmnl-service (MIT,
 <the maintainer's earlier TRMNL server>).
 """
@@ -96,6 +97,14 @@ def encode_png_gray(rows: list[bytes], width: int, height: int, bit_depth: int) 
                      _chunk(b"IDAT", zlib.compress(raw, 9)), _chunk(b"IEND", b"")])
 
 
+def to_gray8(png: bytes) -> bytes:
+    """Re-save a PNG as 8-bit grayscale (Pillow mode "L"); pixel values are unchanged."""
+    out = io.BytesIO()
+    with Image.open(io.BytesIO(png)) as img:
+        img.convert("L").save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
 def quantize_1bit(gray: Image.Image) -> list[bytes]:
     """Threshold at 128 (no dither) -> packed rows, 1 = white."""
     bw = gray.point(lambda v: 255 if v >= 128 else 0).convert("1", dither=Image.Dither.NONE)
@@ -169,7 +178,7 @@ def render(svg: str, profile: PanelProfile, font_dir: Path) -> Frame:
     if quantize is None:
         raise PipelineError(f"unsupported bit depth {profile.bit_depth}")
     rows = quantize(gray)
-    png = encode_png_gray(rows, gray.width, gray.height, profile.bit_depth)
+    png = to_gray8(encode_png_gray(rows, gray.width, gray.height, profile.bit_depth))
     if len(png) > profile.byte_limit:
         raise ImageTooLargeError(f"{len(png)} bytes > limit {profile.byte_limit}")
     return Frame(png=png, sha=hashlib.sha256(png).hexdigest()[:16])

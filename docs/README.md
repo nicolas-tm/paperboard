@@ -7,7 +7,7 @@
 - [Other clients](clients.md): ESPHome, Kindle, TRMNL Alias, LaraPaper.
 
 ## How it works (design documents)
-- [Rendering](design/rendering.md): SVG → resvg → exact 1/2/4-bit PNG, fonts, timings.
+- [Rendering](design/rendering.md): SVG → resvg → 8-bit grayscale PNG, fonts, timings.
 - [Device API](design/device-api.md): the TRMNL endpoints, pairing and the security review.
 - [Data sources](design/data-sources.md): how forecasts, prices, solar and calendars are read.
 - [Refresh policy](design/refresh-policy.md): when panels wake and why.

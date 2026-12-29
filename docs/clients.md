@@ -23,6 +23,9 @@ screen.
 | TRMNL "Alias" plugin, LaraPaper, Terminus, other BYOS servers | PNG link | Plain GET; `ETag`, `Content-Length` and `HEAD` are supported, and the response is never compressed. |
 | Kindle / Kobo screensaver scripts | PNG link, with the panel profile set to the device's model | The profile picks size, grey depth (4-bit for 8-bit panels) and its built-in rotation. The screen's **Image rotation** setting adds a clockwise quarter-turn (0°, 90°, 180° or 270°). |
 
+**PNG format:** always 8-bit grayscale (Pillow mode `L`). The panel profile's grey depth sets
+how many grey levels the picture uses, not the file's bit depth.
+
 **Behaviour while a render is failing:** the last good image is served, with the
 `X-Paperboard-Stale: 1` header. Before the very first frame: 503 with `Retry-After: 60`.
 

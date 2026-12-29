@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The PNG served to devices, the image link and the image entity is now always 8-bit grayscale
+  (Pillow mode `L`). It was 1, 2 or 4 bit, following the panel profile. The pixels still use only
+  the profile's grey levels, but the file is larger and its ETag changes once after the update.
+  If your panel or client needs a 1, 2 or 4-bit PNG, check that it still shows the picture.
+
 ## [0.4.4] - 2026-12-28
 
 ### Fixed

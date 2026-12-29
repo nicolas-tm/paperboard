@@ -32,7 +32,6 @@ def test_1bit_is_pure_black_and_white() -> None:
     frame = render(SVG, PanelProfile(), FONT_DIR)
     img = _decode(frame.png)
     assert img.size == (800, 480)
-    assert img.mode == "1"
     assert set(img.convert("L").tobytes()) == {0, 255}
     assert len(frame.png) < 90_000
     assert len(frame.sha) == 16
@@ -45,6 +44,13 @@ def test_2bit_has_four_levels_at_most() -> None:
     levels = set(img.convert("L").tobytes())
     assert levels <= {0, 85, 170, 255}
     assert 85 in levels or 170 in levels  # the #888 block survives as a grey
+
+
+@pytest.mark.parametrize("depth", [1, 2, 4])
+def test_served_png_is_8bit_grayscale(depth: int) -> None:
+    png = render(SVG, PanelProfile(bit_depth=depth), FONT_DIR).png
+    assert _decode(png).mode == "L"
+    assert png[24:26] == bytes([8, 0])  # IHDR: bit depth 8, colour type grayscale
 
 
 def test_same_svg_same_hash() -> None:
