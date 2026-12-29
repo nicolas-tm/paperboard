@@ -125,7 +125,7 @@ The device redraws only when the picture changed, which saves flashes and batter
 
 ```
 HA states + services (forecast, prices, solar, calendars)
-  → snapshot (event loop) → SVG layout (executor) → resvg → exact 1/2/4-bit PNG
+  → snapshot (event loop) → SVG layout (executor) → resvg → 1/2/4-bit grey levels → 8-bit grayscale PNG
   → /api/display (TRMNL firmware) · image URL (others) · image entity (HA)
 ```
 

@@ -32,6 +32,13 @@ The spike PNG is not committed; regenerate it with
 - With `font_dirs=[bundled]` and `skip_system_fonts=True`, output does not depend on the host.
   That is required for golden tests.
 
+## Served PNG format
+
+The pipeline quantises to the profile's 2, 4 or 16 grey levels, writes a 1, 2 or 4-bit PNG, then
+re-saves it with Pillow as 8-bit grayscale (mode `L`). The pixel values stay the same. The byte
+limit and the ETag apply to the 8-bit file. The sizes measured below predate this step.
+TRMNL firmware has not been verified with the 8-bit file.
+
 ## Text metrics: Pillow vs resvg (T-07, 2026-11-08)
 
 `python -m scripts.spikes.spike_metrics` takes 5 strings with åäö, °, the − sign and
