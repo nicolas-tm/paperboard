@@ -40,7 +40,8 @@
         "data": {
           "weather": "Väder (prognos)",
           "outdoor_temp": "Utetemperatur",
-          "indoor_temp": "Andra temperatur (t.ex. uterum)",
+          "indoor_temp": "Sekundär temperatur (rad)",
+          "indoor_temp_hero": "Innetemperatur",
           "outdoor_humidity": "Luftfuktighet ute",
           "rain_today": "Regn idag",
           "price": "Elpris",
@@ -62,6 +63,7 @@
           "weather": "En väderentitet med prognoser (t.ex. weather.home, SMHI eller Met.no). Ger aktuellt väder, dagens högsta och lägsta samt prognos per timme och dag.",
           "outdoor_temp": "Givare för utetemperatur (°C), t.ex. din egen väderstation. Visas som den stora siffran; utan den används väderentitetens temperatur.",
           "indoor_temp": "Valfri annan temperaturgivare (°C), visas som en rad bredvid utetemperaturen, t.ex. uterum eller farstu.",
+          "indoor_temp_hero": "Givare för innetemperatur (°C), visas bredvid den stora utetemperaturen som 'ute / inne'. Den här rollen har ingen fallback.",
           "outdoor_humidity": "Givare för relativ luftfuktighet ute (%).",
           "rain_today": "Regn hittills idag (mm): en dagssumma som nollställs vid midnatt, oftast från en väderstation.",
           "price": "Elpriset nu per kWh, med timpriserna i attributen: Nord Pool (inbyggd eller HACS) eller ENTSO-e. Prisdiagrammet behöver dagens priser, och morgondagens när de publiceras (runt 13:00 för Nord Pool).",

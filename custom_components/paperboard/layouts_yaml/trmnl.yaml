@@ -20,7 +20,8 @@ widgets:
   - type: now
     area: weather
     height: 228
-    options: {rows: [indoor, humidity, wind, rain_today]}
+    options: {rows: [humidity, wind, rain_today], slash_indoor: true,
+              slash_indoor_role: indoor_temp_hero}
   - {type: hourly_strip, area: weather, height: 86, options: {hours: 8}}
   - {type: daily, area: weather, options: {days: 5}}
   - {type: header, area: w_bar, options: {style: titlebar, title: {key: section.weather}}}

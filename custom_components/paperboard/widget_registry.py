@@ -183,6 +183,9 @@ def _now(svg: Svg, r: Rect, snap: Snapshot, m: Measurer, t: Theme, o: dict) -> b
         "rain_today": fmt.with_unit(role_value(snap, "rain_today")[0], "mm", 1, lang)
         if snap.roles.get("rain_today") else None,
     }
+    slash_role = str(o.get("slash_indoor_role", "indoor_temp"))
+    slash_indoor = fmt.with_unit(role_value(snap, slash_role)[0], "°", 1, lang) \
+        if snap.roles.get(slash_role) else None
     unit = attrs.get("wind_speed_unit")
     speed, gust = _ms(attrs.get("wind_speed"), unit), _ms(attrs.get("wind_gust_speed"), unit)
     if speed is not None:
@@ -190,8 +193,8 @@ def _now(svg: Svg, r: Rect, snap: Snapshot, m: Measurer, t: Theme, o: dict) -> b
                           + (f" ({fmt.number(gust, 1, lang)})" if gust is not None else "")
                           + " m/s")
     wanted = o.get("rows", ["feels_like", "indoor", "humidity", "wind", "rain_today"])
-    slash_indoor = bool(o.get("slash_indoor"))
-    if slash_indoor:
+    show_slash_indoor = bool(o.get("slash_indoor"))
+    if show_slash_indoor:
         wanted = [k for k in wanted if k != "indoor"]
     rows = [(indoor_label if k == "indoor" else i18n.group(lang, "now_rows").get(k, k), values[k])
             for k in wanted if values.get(k) not in (None, fmt.MISSING)]
@@ -203,8 +206,8 @@ def _now(svg: Svg, r: Rect, snap: Snapshot, m: Measurer, t: Theme, o: dict) -> b
     hero = t.numeral("hero")
     baseline = r.y + p(14) + hero.size * 0.92
     svg.text(r.x - p(4), baseline, out_text, hero)
-    if slash_indoor and values["indoor"] not in (None, fmt.MISSING):
-        extra = f" / {values['indoor']}"
+    if show_slash_indoor and slash_indoor not in (None, fmt.MISSING):
+        extra = f" / {slash_indoor}"
         side = t.numeral("xl")
         x = r.x - p(4) + m.width(out_text, hero) + p(6)
         if m.width(out_text, hero) + p(6) + m.width(extra, side) > r.w:

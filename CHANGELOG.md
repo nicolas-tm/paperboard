@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- TRMNL now supports a dedicated **Indoor temperature** role for the hero line: `outdoor / indoor`.
+  This role (`indoor_temp_hero`) has no fallback and is separate from the existing secondary
+  indoor row role.
 - In Tidningen's weather block, the hero temperature can now show indoor temperature inline as
   `outdoor / indoor` (for example `2.8° / 21.2°`) instead of on a separate row.
 

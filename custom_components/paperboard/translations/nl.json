@@ -40,7 +40,8 @@
         "data": {
           "weather": "Weer (verwachting)",
           "outdoor_temp": "Buitentemperatuur",
-          "indoor_temp": "Tweede temperatuur (bijv. serre)",
+          "indoor_temp": "Secundaire temperatuur (rij)",
+          "indoor_temp_hero": "Binnentemperatuur",
           "outdoor_humidity": "Luchtvochtigheid buiten",
           "rain_today": "Regen vandaag",
           "price": "Stroomprijs",
@@ -62,6 +63,7 @@
           "weather": "Een weerentiteit met verwachtingen (bijvoorbeeld weather.home, SMHI of Met.no). Levert het huidige weer, de hoogste en laagste temperatuur van vandaag en de verwachting per uur en per dag.",
           "outdoor_temp": "Sensor voor de buitentemperatuur (°C), bijvoorbeeld je eigen weerstation. Wordt als groot getal getoond; zonder deze sensor wordt de temperatuur van de weerentiteit gebruikt.",
           "indoor_temp": "Een andere temperatuursensor (°C), getoond als één regel naast de buitentemperatuur, bijvoorbeeld een serre of een veranda.",
+          "indoor_temp_hero": "Sensor voor de binnentemperatuur (°C), getoond naast het grote buitencijfer als 'buiten / binnen'. Deze rol heeft geen fallback.",
           "outdoor_humidity": "Sensor voor de relatieve luchtvochtigheid buiten (%).",
           "rain_today": "Regen tot nu toe vandaag (mm): een dagtotaal dat om middernacht op nul gaat, meestal van een weerstation.",
           "price": "Stroomprijs nu, per kWh, met de uurprijzen in de attributen: Nord Pool (core of HACS) of ENTSO-e. De prijsgrafiek heeft de prijzen van vandaag nodig, en die van morgen zodra ze gepubliceerd zijn (rond 13:00 bij Nord Pool).",
