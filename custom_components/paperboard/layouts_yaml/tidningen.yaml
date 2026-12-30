@@ -18,7 +18,7 @@ widgets:
   - type: now
     area: weather
     height: 196
-    options: {rows: [indoor, rain_today, wind]}
+    options: {rows: [rain_today, wind], slash_indoor: true}
   - {type: text, area: weather, options: {auto: headline, size: m, max_lines: 2}}
   - type: timeline
     area: el

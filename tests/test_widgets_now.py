@@ -28,7 +28,7 @@ def measure() -> Measurer:
 
 
 def _snap(states: dict, **kw) -> Snapshot:
-    return Snapshot(lang="sv",
+    return Snapshot(lang=kw.pop("lang", "sv"),
                     now=NOW, width=800, height=480, screen_name="Hallen", states=states, **kw)
 
 
@@ -70,3 +70,15 @@ def test_uv_index_row(measure: Measurer, widget: str, uv: object, shown: str | N
     assert REGISTRY[widget](svg, rect, snap, measure, Theme(), {"rows": ["uv_index"]})
     assert ("uv-index" in str(svg).lower()) is (shown is not None)
     assert shown is None or f">{shown}</text>" in str(svg)
+
+
+def test_now_slash_indoor_hero_hides_indoor_row(measure: Measurer) -> None:
+    snap = _snap({"weather.home": {"state": "cloudy", "attributes": {"temperature": 2.8}},
+                  "sensor.inside": {"state": "21.2", "attributes": {"friendly_name": "Sunroom"}}},
+                 roles={"weather": "weather.home", "indoor_temp": "sensor.inside"}, lang="en")
+    svg = Svg(800, 480)
+    assert REGISTRY["now"](svg, Rect(16, 16, 300, 300), snap, measure, Theme(),
+                           {"rows": ["indoor", "humidity"], "slash_indoor": True})
+    rendered = str(svg)
+    assert "2.8° / 21.2°" in rendered
+    assert "Sunroom" not in rendered

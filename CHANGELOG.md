@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- In Tidningen's weather block, the hero temperature can now show indoor temperature inline as
+  `outdoor / indoor` (for example `2.8° / 21.2°`) instead of on a separate row.
+
+### Changed
 - The PNG served to devices, the image link and the image entity is now always 8-bit grayscale
   (Pillow mode `L`). It was 1, 2 or 4 bit, following the panel profile. The pixels still use only
   the profile's grey levels, but the file is larger and its ETag changes once after the update.
