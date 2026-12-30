@@ -190,15 +190,26 @@ def _now(svg: Svg, r: Rect, snap: Snapshot, m: Measurer, t: Theme, o: dict) -> b
                           + (f" ({fmt.number(gust, 1, lang)})" if gust is not None else "")
                           + " m/s")
     wanted = o.get("rows", ["feels_like", "indoor", "humidity", "wind", "rain_today"])
+    slash_indoor = bool(o.get("slash_indoor"))
+    if slash_indoor:
+        wanted = [k for k in wanted if k != "indoor"]
     rows = [(indoor_label if k == "indoor" else i18n.group(lang, "now_rows").get(k, k), values[k])
             for k in wanted if values.get(k) not in (None, fmt.MISSING)]
     if temp is None and weather_state is None and not rows:
         return False
     p = t.px
     svg.text(r.x, r.y + p(12), i18n.t(lang, "now.now"), t.text("xs", bold=True))
+    out_text = fmt.with_unit(temp, "°", 1, lang)
     hero = t.numeral("hero")
-    svg.text(r.x - p(4), r.y + p(14) + hero.size * 0.92, fmt.with_unit(temp, "°", 1, lang),
-             hero)
+    baseline = r.y + p(14) + hero.size * 0.92
+    svg.text(r.x - p(4), baseline, out_text, hero)
+    if slash_indoor and values["indoor"] not in (None, fmt.MISSING):
+        extra = f" / {values['indoor']}"
+        side = t.numeral("xl")
+        x = r.x - p(4) + m.width(out_text, hero) + p(6)
+        if m.width(out_text, hero) + p(6) + m.width(extra, side) > r.w:
+            side = t.numeral("l")
+        svg.text(x, baseline, extra, side)
     summary = i18n.group(lang, "weather.condition").get(
         str((weather_state or {}).get("state", "")), "")
     days = snap.forecasts.get("daily") or []
@@ -208,7 +219,7 @@ def _now(svg: Svg, r: Rect, snap: Snapshot, m: Measurer, t: Theme, o: dict) -> b
         parts.append(f"max {fmt.with_unit(hi, '°', 1, lang)}")
         parts.append(f"{i18n.t(lang, 'weather.low')} {fmt.with_unit(lo, '°', 1, lang)}")
         summary = " · ".join(parts)
-    sy = r.y + p(14) + hero.size * 0.92 + p(26)  # clear margin under the numeral (owner)
+    sy = baseline + p(26)  # clear margin under the numeral (owner)
     if summary:
         svg.text(r.x, sy, m.truncate(summary, t.text("s"), r.w), t.text("s"))
     kv_list(svg, Rect(r.x, sy + p(10), r.w, r.y + r.h - sy - p(10)), rows, m, t, dotted=False)
