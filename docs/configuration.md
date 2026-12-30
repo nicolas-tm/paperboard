@@ -29,7 +29,8 @@ Every layout reads the same roles, so you pick each sensor once, not per dashboa
 |---|---|
 | **Weather (forecast)** (`weather`) | A weather entity with forecasts (for example weather.home, SMHI or Met.no). Gives the current condition, today's high and low, and the hourly and daily forecasts. |
 | **Outdoor temperature** (`outdoor_temp`) | Outdoor temperature sensor (°C), for example your own weather station. Shown as the big number; without it the weather entity's temperature is used. |
-| **Second temperature (e.g. conservatory)** (`indoor_temp`) | Any other temperature sensor (°C), shown as one row next to the outdoor temperature, for example a conservatory or a porch. |
+| **Secondary temperature (row)** (`indoor_temp`) | Any other temperature sensor (°C), shown as one row next to the outdoor temperature, for example a conservatory or a porch. |
+| **Indoor temperature** (`indoor_temp_hero`) | Indoor temperature sensor (°C), shown next to the big outdoor number as `outdoor / indoor` in layouts that opt in (for example TRMNL). No fallback: leave empty to hide it. |
 | **Outdoor humidity** (`outdoor_humidity`) | Outdoor relative humidity sensor (%). |
 | **Rain today** (`rain_today`) | Rain so far today (mm): a daily total that resets at midnight, usually from a weather station. |
 | **Electricity price** (`price`) | Electricity price now, per kWh, from Nord Pool (core or HACS) or ENTSO-e. Paperboard requests prices from Core Nord Pool and reads them from sensor attributes for HACS Nord Pool and ENTSO-e. For ENTSO-e, pick its *Average electricity price today* sensor: it is the only one that carries the hourly prices, and paperboard takes the price now from that list. Taxes and fees set in ENTSO-e's price modifier template are included. The price chart needs today's prices, and tomorrow's once they are published (around 13:00 for Nord Pool). |

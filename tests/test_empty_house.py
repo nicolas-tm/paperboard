@@ -24,7 +24,8 @@ MEASURE = Measurer(load_fonts())
 
 EMPTY = Snapshot(lang="sv", now=NOW, width=800, height=480, screen_name="Tom")
 GARBAGE_ROLES = {r: f"sensor.{r}" for r in (
-    "weather", "outdoor_temp", "indoor_temp", "outdoor_humidity", "rain_today", "price",
+    "weather", "outdoor_temp", "indoor_temp", "indoor_temp_hero", "outdoor_humidity",
+    "rain_today", "price",
     "solar_forecast_today", "solar_power", "grid_power", "house_power", "house_energy_today",
     "battery_soc", "battery_power", "sun")}
 GARBAGE = Snapshot(lang="sv",

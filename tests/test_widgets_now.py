@@ -74,11 +74,25 @@ def test_uv_index_row(measure: Measurer, widget: str, uv: object, shown: str | N
 
 def test_now_slash_indoor_hero_hides_indoor_row(measure: Measurer) -> None:
     snap = _snap({"weather.home": {"state": "cloudy", "attributes": {"temperature": 2.8}},
-                  "sensor.inside": {"state": "21.2", "attributes": {"friendly_name": "Sunroom"}}},
-                 roles={"weather": "weather.home", "indoor_temp": "sensor.inside"}, lang="en")
+                  "sensor.inside": {"state": "21.2", "attributes": {"friendly_name": "Sunroom"}},
+                  "sensor.row": {"state": "18.5", "attributes": {"friendly_name": "Porch"}}},
+                 roles={"weather": "weather.home", "indoor_temp": "sensor.row",
+                        "indoor_temp_hero": "sensor.inside"}, lang="en")
     svg = Svg(800, 480)
     assert REGISTRY["now"](svg, Rect(16, 16, 300, 300), snap, measure, Theme(),
-                           {"rows": ["indoor", "humidity"], "slash_indoor": True})
+                           {"rows": ["indoor", "humidity"], "slash_indoor": True,
+                            "slash_indoor_role": "indoor_temp_hero"})
     rendered = str(svg)
-    assert "2.8° / 21.2°" in rendered
+    assert ">2.8°</text>" in rendered and "> / 21.2°</text>" in rendered
     assert "Sunroom" not in rendered
+
+
+def test_now_slash_indoor_has_no_fallback(measure: Measurer) -> None:
+    snap = _snap({"weather.home": {"state": "cloudy", "attributes": {"temperature": 2.8}},
+                  "sensor.row": {"state": "18.5", "attributes": {"friendly_name": "Porch"}}},
+                 roles={"weather": "weather.home", "indoor_temp": "sensor.row"}, lang="en")
+    svg = Svg(800, 480)
+    assert REGISTRY["now"](svg, Rect(16, 16, 300, 300), snap, measure, Theme(),
+                           {"rows": ["humidity"], "slash_indoor": True,
+                            "slash_indoor_role": "indoor_temp_hero"})
+    assert "2.8° / " not in str(svg)

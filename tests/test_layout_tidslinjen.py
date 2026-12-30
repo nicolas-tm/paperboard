@@ -25,6 +25,7 @@ FIXTURE = json.loads((Path(__file__).parent / "fixtures/states/owner_2026-11-08.
 OWNER_ROLES = {
     "weather": "weather.forecast_home", "outdoor_temp": "sensor.ecowitt_temp",
     "indoor_temp": "sensor.ecowitt_tempin", "feels_like": "sensor.ecowitt_feelslike",
+    "indoor_temp_hero": "sensor.ecowitt_tempin",
     "outdoor_humidity": "sensor.ecowitt_humidity", "rain_today": "sensor.ecowitt_dailyrain",
     "price": "sensor.nordpool_kwh_se3_sek_2_10_025",
     "solar_forecast_today": "sensor.energy_production_today",
